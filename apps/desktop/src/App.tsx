@@ -106,11 +106,21 @@ export default function App() {
         };
       }
     } catch {}
+    if (isWeb) {
+      return {
+        lang: 'fr',
+        workDir: '',
+        aiProvider: 'none',
+        firstLaunchDone: true,
+        lastProject: null,
+      };
+    }
     return null;
   });
   const [firstLaunch, setFirstLaunch] = useState(() => !(config as RaelConfig | null)?.firstLaunchDone);
   const debugBanner = useDebugBanner();
   const isWide = useMediaQuery('(min-width: 900px)');
+  const isWeb = typeof window !== 'undefined' && window.location.protocol !== 'file:';
 
   const persistLastProject = useCallback((proj: Project | null) => {
     if (!config) return;
@@ -153,16 +163,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    apiFetch('http://localhost:3001/api/auth/me', { credentials: 'include' })
-      .then((res) => {
-        if (res.ok) return res.json();
-        throw new Error('Not auth');
-      })
-      .then((data) => {
-        if (data.user) setCurrentUser(data.user);
-      })
-      .catch(() => {})
-      .finally(() => setAuthChecking(false));
+    if (!isWeb) {
+      apiFetch('http://localhost:3001/api/auth/me', { credentials: 'include' })
+        .then((res) => {
+          if (res.ok) return res.json();
+          throw new Error('Not auth');
+        })
+        .then((data) => {
+          if (data.user) setCurrentUser(data.user);
+        })
+        .catch(() => {})
+        .finally(() => setAuthChecking(false));
+    } else {
+      setAuthChecking(false);
+    }
   }, []);
 
   const loadProjects = useCallback(async () => {
@@ -257,7 +271,7 @@ export default function App() {
     return <FirstLaunchWizard onFinish={handleWizardFinish} />;
   }
 
-  if (!currentUser) {
+  if (!currentUser && !isWeb) {
     return <AuthModal onSuccess={(user) => setCurrentUser(user)} />;
   }
 

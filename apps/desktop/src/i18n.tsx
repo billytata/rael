@@ -18,6 +18,17 @@ const dictionaries: Record<Lang, Record<string, string>> = {
     langFr: 'FR',
     langEn: 'EN',
     install: 'Installer',
+
+    // Auth
+    'auth.loginTitle': 'Connexion à RAEL',
+    'auth.registerTitle': 'Créer un compte RAEL',
+    'auth.email': 'Email',
+    'auth.password': 'Mot de passe',
+    'auth.loginBtn': 'Se connecter',
+    'auth.registerBtn': "Créer un compte",
+    'auth.switchToRegister': "Vous n'avez pas de compte ? S'inscrire",
+    'auth.switchToLogin': 'Vous avez déjà un compte ? Se connecter',
+    'auth.logout': 'Déconnexion',
     help: 'Aide',
     settings: 'Réglages',
     ia: 'IA',
