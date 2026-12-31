@@ -27,6 +27,7 @@ interface TopBarProps {
   onProjectRenamed?: (projectId: string, newName: string) => void;
   onLogout?: () => void;
   currentUser?: { id: number; email: string } | null;
+  isWeb?: boolean;
 }
 
 export default function TopBar({
@@ -47,6 +48,7 @@ export default function TopBar({
   onProjectRenamed,
   onLogout,
   currentUser,
+  isWeb = false,
 }: TopBarProps) {
   const { lang, setLang, t } = useT();
   const countLabel = online === 1 ? t('onlineOne') : t('onlineMany');
@@ -120,6 +122,7 @@ export default function TopBar({
     window.addEventListener('offline', handleOffline);
 
     const checkServerHealth = async () => {
+      if (isWeb) return;
       try {
         const res = await apiFetch('http://localhost:3001/api/health');
         if (res.ok) setIsOnline(true);
@@ -159,7 +162,9 @@ export default function TopBar({
       <header className="topbar">
         <div className="brand" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span>{t('title')}</span>
-          <span className="presence">● {presenceText}</span>
+          {!isWeb && (
+            <span className="presence">● {presenceText}</span>
+          )}
 
           {/* Sélecteur de projet actif dans la TopBar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: '8px' }}>
@@ -187,7 +192,7 @@ export default function TopBar({
               +
             </button>
 
-            {activeProject && (
+            {!isWeb && activeProject && (
               <>
                 <button
                   onClick={handleRename}
@@ -378,15 +383,17 @@ export default function TopBar({
                 <span>Compte :</span>
                 <span style={{ fontSize: '13px', color: '#34d399' }}>{currentUser?.email || ''}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Session :</span>
-                <button
-                  onClick={() => { if (onLogout) onLogout(); }}
-                  style={{ background: '#7f1d1d', color: '#fca5a5', border: 'none', padding: '4px 10px', borderRadius: '4px', cursor: 'pointer' }}
-                >
-                  {t('auth.logout')}
-                </button>
-              </div>
+              {!isWeb && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Session :</span>
+                  <button
+                    onClick={() => { if (onLogout) onLogout(); }}
+                    style={{ background: '#7f1d1d', color: '#fca5a5', border: 'none', padding: '4px 10px', borderRadius: '4px', cursor: 'pointer' }}
+                  >
+                    {t('auth.logout')}
+                  </button>
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
               <button

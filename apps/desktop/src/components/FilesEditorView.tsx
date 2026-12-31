@@ -3,6 +3,7 @@ import CodeMirrorEditor from './CodeMirrorEditor';
 import { useT } from '../i18n';
 import NewProjectModal from './NewProjectModal';
 import { apiFetch } from "../utils/api";
+import { idbGetProjects, idbGetProject, idbSaveProject, idbDeleteProject, StoredProject } from "../utils/idb";
 
 interface FileEntry {
   name: string;
@@ -20,18 +21,22 @@ interface OpenFile {
 
 interface FilesEditorViewProps {
   activeProject?: { id: string; name: string; path: string } | null;
+  onProjectSelect?: (project: { id: string; name: string; path: string } | null) => void;
   onProjectCreated?: (project: { id: string; name: string; path: string }) => void;
   onInstallRequired?: (projectId: string) => void;
   installingRequired?: boolean;
   onBackToTerminal?: () => void;
+  isWeb?: boolean;
 }
 
 export default function FilesEditorView({
   activeProject,
+  onProjectSelect,
   onProjectCreated,
   onInstallRequired,
   installingRequired = false,
   onBackToTerminal,
+  isWeb = false,
 }: FilesEditorViewProps) {
   const { t } = useT();
   const [currentPath, setCurrentPath] = useState('/');
@@ -130,6 +135,7 @@ export default function FilesEditorView({
     } catch {}
     return [];
   });
+  const [webProjects, setWebProjects] = useState<StoredProject[]>([]);
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [renameInput, setRenameInput] = useState('');
   const [activeFilePath, setActiveFilePath] = useState<string | null>(() => {
@@ -161,6 +167,13 @@ export default function FilesEditorView({
   }, [activeProject, loadProjectMeta]);
 
   useEffect(() => {
+    if (!isWeb) return;
+    idbGetProjects()
+      .then(setWebProjects)
+      .catch(() => setWebProjects([]));
+  }, [isWeb]);
+
+  useEffect(() => {
     try {
       localStorage.setItem('rael-editor-drafts', JSON.stringify(openFiles.map(f => ({ path: f.path, name: f.name, content: f.content, originalContent: f.originalContent, loading: false }))));
       if (activeFilePath) {
@@ -173,17 +186,49 @@ export default function FilesEditorView({
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch(`http://localhost:3001/api/fs/list?path=${encodeURIComponent(dirPath)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur');
-      setEntries(data.entries || []);
-      setCurrentPath(dirPath);
+      if (isWeb) {
+        const proj = activeProject ? await idbGetProject(activeProject.id) : null;
+        if (!proj) {
+          setEntries([]);
+          setCurrentPath(dirPath);
+          setLoading(false);
+          return;
+        }
+        const files = proj.files;
+        const entries: FileEntry[] = [];
+        const prefix = dirPath === '/' ? '' : dirPath.slice(1) + '/';
+        const seenDirs = new Set<string>();
+        for (const [filePath] of Object.entries(files)) {
+          if (!filePath.startsWith(prefix)) continue;
+          const rest = filePath.slice(prefix.length);
+          if (!rest) continue;
+          const slashIdx = rest.indexOf('/');
+          if (slashIdx >= 0) {
+            const dirName = rest.slice(0, slashIdx);
+            if (!seenDirs.has(dirName)) {
+              seenDirs.add(dirName);
+              entries.push({ name: dirName, path: prefix + dirName + '/', isDirectory: true });
+            }
+          } else {
+            entries.push({ name: rest, path: filePath, isDirectory: false });
+          }
+        }
+        entries.sort((a, b) => (b.isDirectory ? 1 : 0) - (a.isDirectory ? 1 : 0) || a.name.localeCompare(b.name));
+        setEntries(entries);
+        setCurrentPath(dirPath);
+      } else {
+        const res = await apiFetch(`http://localhost:3001/api/fs/list?path=${encodeURIComponent(dirPath)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erreur');
+        setEntries(data.entries || []);
+        setCurrentPath(dirPath);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Erreur de chargement');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeProject, isWeb]);
 
   useEffect(() => {
     loadDirectory(currentPath);
@@ -207,12 +252,20 @@ export default function FilesEditorView({
     setActiveFilePath(filePath);
 
     try {
-      const res = await apiFetch(`http://localhost:3001/api/fs/read?path=${encodeURIComponent(filePath)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur');
-      setOpenFiles((prev) =>
-        prev.map((f) => (f.path === filePath ? { ...f, content: data.content, originalContent: data.content, loading: false } : f))
-      );
+      if (isWeb) {
+        const proj = activeProject ? await idbGetProject(activeProject.id) : null;
+        const content = proj?.files[filePath]?.content || '';
+        setOpenFiles((prev) =>
+          prev.map((f) => (f.path === filePath ? { ...f, content, originalContent: content, loading: false } : f))
+        );
+      } else {
+        const res = await apiFetch(`http://localhost:3001/api/fs/read?path=${encodeURIComponent(filePath)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erreur');
+        setOpenFiles((prev) =>
+          prev.map((f) => (f.path === filePath ? { ...f, content: data.content, originalContent: data.content, loading: false } : f))
+        );
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Erreur lecture');
       setOpenFiles((prev) => prev.filter((f) => f.path !== filePath));
@@ -223,13 +276,20 @@ export default function FilesEditorView({
     const file = openFiles.find((f) => f.path === filePath);
     if (!file) return;
     try {
-      const res = await apiFetch('http://localhost:3001/api/fs/write', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: filePath, content: file.content }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur');
+      if (isWeb) {
+        const proj = activeProject ? await idbGetProject(activeProject.id) : null;
+        if (!proj) throw new Error('Projet introuvable');
+        const next = { ...proj, files: { ...proj.files, [filePath]: { content: file.content, updatedAt: Date.now() } }, updatedAt: Date.now() };
+        await idbSaveProject(next);
+      } else {
+        const res = await apiFetch('http://localhost:3001/api/fs/write', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: filePath, content: file.content }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erreur');
+      }
       setOpenFiles((prev) =>
         prev.map((f) => (f.path === filePath ? { ...f, originalContent: f.content } : f))
       );

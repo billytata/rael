@@ -18,6 +18,7 @@ import { usePwaInstall } from './usePwaInstall';
 import { shell } from './shell';
 import { useDebugBanner } from './debugBanner';
 import { apiFetch } from "./utils/api";
+import { idbGetProjects, StoredProject } from "./utils/idb";
 
 interface Project {
   id: string;
@@ -51,9 +52,10 @@ function useMediaQuery(query: string): boolean {
 
 export default function App() {
   const { lang, t } = useT();
+  const isWeb = typeof window !== 'undefined' && window.location.protocol !== 'file:';
   const [currentUser, setCurrentUser] = useState<{ id: number; email: string } | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-  const [activeTab, setActiveTab] = useState('terminal');
+  const [activeTab, setActiveTab] = useState(isWeb ? 'editeur' : 'terminal');
   const [online, setOnline] = useState<number | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const { available: installAvailable, installed: pwaInstalled, install: installPwa } = usePwaInstall();
@@ -90,6 +92,7 @@ export default function App() {
   }, [theme]);
 
   const [projects, setProjects] = useState<Project[]>([]);
+  const [webProjects, setWebProjects] = useState<Project[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [installingRequired, setInstallingRequired] = useState(false);
   const [config, setConfig] = useState<RaelConfig | null>(() => {
@@ -120,7 +123,6 @@ export default function App() {
   const [firstLaunch, setFirstLaunch] = useState(() => !(config as RaelConfig | null)?.firstLaunchDone);
   const debugBanner = useDebugBanner();
   const isWide = useMediaQuery('(min-width: 900px)');
-  const isWeb = typeof window !== 'undefined' && window.location.protocol !== 'file:';
 
   const persistLastProject = useCallback((proj: Project | null) => {
     if (!config) return;
@@ -179,8 +181,28 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isWeb) return;
+    idbGetProjects()
+      .then((stored) => {
+        const mapped: Project[] = stored.map((p) => ({ id: p.id, name: p.name, path: p.id }));
+        setWebProjects(mapped);
+        if (mapped.length > 0 && !activeProject) {
+          setActiveProject(mapped[0]);
+        }
+      })
+      .catch(() => setWebProjects([]));
+  }, [isWeb, activeProject]);
+
   const loadProjects = useCallback(async () => {
-    if (!currentUser) return;
+    if (!currentUser && !isWeb) return;
+    if (isWeb) {
+      setProjects(webProjects);
+      if (webProjects.length > 0 && !activeProject) {
+        setActiveProject(webProjects[0]);
+      }
+      return;
+    }
     try {
       const res = await apiFetch('http://localhost:3001/api/projects', { credentials: 'include' });
       const data = await res.json();
@@ -191,22 +213,23 @@ export default function App() {
         }
       }
     } catch {}
-  }, [activeProject, currentUser]);
+  }, [activeProject, currentUser, isWeb, webProjects]);
 
   useEffect(() => {
-    if (currentUser) {
+    if (!isWeb && currentUser) {
       loadProjects();
     }
-  }, [loadProjects, currentUser]);
+  }, [loadProjects, currentUser, isWeb]);
 
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser && !isWeb) return;
+    if (isWeb) return;
     const unsub = shell.onMessage((msg) => {
       if (msg.type === 'presence') setOnline(msg.count);
     });
     shell.connect('1');
     return unsub;
-  }, [currentUser]);
+  }, [currentUser, isWeb]);
 
   const handleLogout = async () => {
     try {
@@ -277,7 +300,7 @@ export default function App() {
 
   return (
     <div className="app" style={{ pointerEvents: 'auto', touchAction: 'auto' }}>
-      {debugBanner}
+      {!isWeb && debugBanner}
       <TopBar
         online={online}
         installAvailable={installAvailable && !pwaInstalled}
@@ -289,13 +312,14 @@ export default function App() {
         fontSize={fontSize}
         setFontSize={setFontSize}
         activeProject={activeProject}
-        projects={projects}
+        projects={isWeb ? webProjects : projects}
         onSelectProject={setActiveProject}
         onProjectCreated={handleProjectCreated}
         onProjectDeleted={handleProjectDeleted}
         onProjectRenamed={handleProjectRenamed}
         onLogout={handleLogout}
         currentUser={currentUser}
+        isWeb={isWeb}
       />
       <main className="main" style={{ pointerEvents: 'auto', touchAction: 'auto' }}>
         {isWide && (activeTab === 'terminal' || activeTab === 'fichiers' || activeTab === 'editeur') ? (
@@ -303,9 +327,11 @@ export default function App() {
             <div className="split-pane split-left">
               <FilesEditorView
                 activeProject={activeProject}
+                onProjectSelect={setActiveProject}
                 onProjectCreated={handleProjectCreated}
                 onInstallRequired={handleInstallRequired}
                 installingRequired={installingRequired}
+                isWeb={isWeb}
               />
             </div>
             <div className="split-pane split-right">
@@ -319,9 +345,11 @@ export default function App() {
             ) : activeTab === 'fichiers' || activeTab === 'editeur' ? (
               <FilesEditorView
                 activeProject={activeProject}
+                onProjectSelect={setActiveProject}
                 onProjectCreated={handleProjectCreated}
                 onInstallRequired={handleInstallRequired}
                 installingRequired={installingRequired}
+                isWeb={isWeb}
               />
             ) : activeTab === 'git' ? (
               <GitView />
@@ -341,7 +369,7 @@ export default function App() {
           </>
         )}
       </main>
-      <TabBar activeTab={activeTab} onTabChange={handleTabChange} />
+      <TabBar activeTab={activeTab} onTabChange={handleTabChange} isWeb={isWeb} />
       <AIChatPanel
         open={aiOpen}
         onClose={() => setAiOpen(false)}

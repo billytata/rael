@@ -16,11 +16,16 @@ const TABS = [
 interface TabBarProps {
   activeTab: string;
   onTabChange: (id: string) => void;
+  isWeb?: boolean;
 }
 
-export default function TabBar({ activeTab, onTabChange }: TabBarProps) {
+export default function TabBar({ activeTab, onTabChange, isWeb = false }: TabBarProps) {
   const { t } = useT();
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const SERVER_TABS = new Set(['terminal', 'git', 'conteneurs', 'serveur', 'paquets']);
+
+  const tabs = TABS.filter((tab) => !(isWeb && SERVER_TABS.has(tab.id)));
 
   const centerActive = useCallback(() => {
     const container = containerRef.current;
@@ -37,7 +42,7 @@ export default function TabBar({ activeTab, onTabChange }: TabBarProps) {
 
   return (
     <nav className="tabbar" ref={containerRef}>
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.id}
           className={`tab ${activeTab === tab.id ? 'active' : ''}`}

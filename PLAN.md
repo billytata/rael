@@ -30,10 +30,12 @@
 6. Web : modèles + import/export ZIP.
 7. Web : service worker offline-first + assets locaux.
 8. Web : tests auto + PWA install.
-9. Android : fork termux-app + build GitHub Actions.
-10. Android : intégration éditeur/preview + paquets.
-11. Déploiement : GitHub Pages, Releases, F-Droid, docs/licence/privacy.
-12. Validation finale critères.
+9. Web (À VÉRIFIER, pas encore) : plusieurs sessions de consoles JavaScript et Python en onglets (créer, renommer, changer, fermer), sans les présenter comme Bash. Réutiliser le code terminal actuel.
+10. Android : fork termux-app + build GitHub Actions.
+11. Android : vrai Bash avec plusieurs sessions simultanées, maintenues par un service de premier plan.
+12. À VÉRIFIER (ne pas installer) : shell Linux dans le navigateur (WebAssembly) — faisabilité, taille, hors ligne, licence.
+13. Déploiement : GitHub Pages, Releases, F-Droid, docs/licence/privacy.
+14. Validation finale critères.
 
 ## 5. Contraintes
 - Pas de secrets dans Git.
