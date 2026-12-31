@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "releaseDate": "2026-12-23",
+  "note": "Artefacts à produire par la CI (.github/workflows/build-desktop.yml) avant publipostage. Ce fichier est lu par la mise à jour (electron-updater).",
+  "files": [
+    { "url": "RAEL-0.1.0-win-x64.exe", "size": 0, "sha512": "", "platform": "win32", "arch": "x64" },
+    { "url": "RAEL-0.1.0-win-x64-portable.exe", "size": 0, "sha512": "", "platform": "win32", "arch": "x64" },
+    { "url": "RAEL-0.1.0-macos-arm64.dmg", "size": 0, "sha512": "", "platform": "darwin", "arch": "arm64" },
+    { "url": "RAEL-0.1.0-linux-x86_64.AppImage", "size": 0, "sha512": "", "platform": "linux", "arch": "x64" },
+    { "url": "RAEL-0.1.0-linux-amd64.deb", "size": 0, "sha512": "", "platform": "linux", "arch": "x64" }
+  ]
+}

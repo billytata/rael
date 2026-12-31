@@ -1,0 +1,37 @@
+{
+  "appId": "com.rael.app",
+  "productName": "RAEL",
+  "directories": {
+    "output": "dist-electron",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*",
+    "build/icons/**/*",
+    "package.json",
+    "../server/dist/**/*",
+    "../server/package.json",
+    "../server/node_modules/**/*"
+  ],
+  "asar": true,
+  "mac": {
+    "category": "public.app-developer.tools",
+    "icon": "build/icons/icon.icns",
+    "target": ["dmg", "zip"]
+  },
+  "win": {
+    "icon": "build/icons/icon.ico",
+    "target": ["nsis", "portable"]
+  },
+  "linux": {
+    "icon": "build/icons/icon.png",
+    "target": ["AppImage", "deb"]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true
+  },
+  "publish": null
+}

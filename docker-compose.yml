@@ -1,0 +1,44 @@
+# Docker Compose pour RAEL — (non exécuté localement)
+version: '3.8'
+
+services:
+  rael-server:
+    build: .
+    container_name: rael-production
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - RAEL_ROOT=/data/rael
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      - INVITE_REQUIRED=${INVITE_REQUIRED:-false}
+      - INVITE_CODE=${INVITE_CODE:-RAEL2026}
+    volumes:
+      - rael_data:/data/rael
+    networks:
+      - rael-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: rael-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - rael-server
+    networks:
+      - rael-net
+
+volumes:
+  rael_data:
+
+networks:
+  rael-net:
+    driver: bridge

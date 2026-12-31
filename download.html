@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1219" />
+    <title>Télécharger RAEL</title>
+    <style>
+      :root { --bg:#0f1219; --surface:#161a24; --border:#242a36; --text:#e8eaf0; --muted:#94a0b0; --accent:#10b981; }
+      * { box-sizing:border-box; }
+      body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; line-height:1.5; }
+      header { padding:32px 20px; text-align:center; border-bottom:1px solid var(--border); }
+      h1 { margin:0 0 8px; font-size:2rem; letter-spacing:.05em; }
+      .sub { color:var(--muted); }
+      main { max-width:900px; margin:0 auto; padding:24px 20px 64px; }
+      section { margin:28px 0; }
+      h2 { font-size:1.3rem; border-bottom:1px solid var(--border); padding-bottom:8px; }
+      .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:18px; margin:12px 0; }
+      .row { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+      .btn { display:inline-block; padding:10px 16px; border-radius:8px; background:var(--accent); color:#04110c; text-decoration:none; font-weight:600; border:none; cursor:pointer; }
+      .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
+      .btn:hover { filter:brightness(1.1); }
+      code, pre { background:#0b0e14; border:1px solid var(--border); border-radius:8px; padding:12px; display:block; overflow:auto; font-size:.9rem; }
+      .muted { color:var(--muted); font-size:.9rem; }
+      .warn { border:1px solid #b45309; background:rgba(180,83,9,.12); border-radius:8px; padding:12px; }
+      ul { margin:8px 0 8px 20px; }
+      .chip { display:inline-block; padding:2px 8px; border:1px solid var(--border); border-radius:999px; font-size:.8rem; color:var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>RAEL</h1>
+      <div class="sub">Environnement de terminal avec assistant IA — installation sur tous les appareils.</div>
+      <div class="sub">Version actuelle : <strong>0.1.0</strong> (voir <code>latest.json</code>)</div>
+    </header>
+    <main>
+      <div class="warn">
+        <b>État de cette distribution</b> : les binaires d'installateurs sont produits par la CI
+        (<code>.github/workflows/build-desktop.yml</code>) mais <b>non exécutés ici</b>.
+        Les liens pointent vers les artefacts attendus ; à remplir au publipostage.
+        Aucun secret ni clé n'est fourni avec cette page.
+      </div>
+
+      <section>
+        <h2>Ordinateurs — Windows / Mac / Linux (Electron)</h2>
+        <div class="card">
+          <div class="row">
+            <a class="btn" href="#" data-art="windows-nsis">Windows — NSIS (installeur)</a>
+            <a class="btn ghost" href="#" data-art="windows-portable">Windows — portable</a>
+            <a class="btn" href="#" data-art="mac-dmg">Mac — DMG</a>
+            <a class="btn ghost" href="#" data-art="linux-appimage">Linux — AppImage</a>
+            <a class="btn ghost" href="#" data-art="linux-deb">Linux — deb</a>
+          </div>
+          <p class="muted">Prérequis : Node.js embarqué dans l'application (pas de Node requis). macOS nécessite un
+          binaire signé/notarisé (étape humaine, voir docs/PLATEFORMES.md). La mise à jour automatique est
+          désactivée par défaut (active via <code>RAEL_AUTO_UPDATE=true</code>).</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Android — Termux (téléphones et tablettes)</h2>
+        <div class="card">
+          <p>Installe RAEL dans Termux via proot-distro (Ubuntu), en une commande :</p>
+<pre><code># Termux (F-Droid), puis :
+bash install-termux.sh
+# ou, si le code est déjà présent :
+rael start        # http://127.0.0.1:3001
+rael stop
+rael status</code></pre>
+          <p class="muted">Prérequis : Termux (F-Droid), optionnellement Termux:API (wakelock).
+          L'APK tout-en-un avec Linux intégré est hors périmètre de cette version.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>iPhone / iPad — PWA (mode Cloud uniquement)</h2>
+        <div class="card">
+          <p>Pas de terminal local sur iOS. Ouvrez le lien web dans Safari → Partager → « Sur l'écran d'accueil » :</p>
+<pre><code>&lt;lien de la version web : https://&lt;votre-domaine&gt;/rael</code></pre>
+          <p class="muted">Prérequis : un serveur RAEL Cloud accessible. Voir docs/INSTALL_IOS.md.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Version web (PWA)</h2>
+        <div class="card">
+          <p>L'interface web/PWA est servie par le serveur (local ou Cloud). Lien de la version web :
+          <code>https://&lt;votre-domaine&gt;/rael</code> (à remplacer par votre hébergement).</p>
+          <p class="muted">Prérequis : serveur RAEL en cours d'exécution (local sur 127.0.0.1 ou Cloud).</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Prérequis généraux</h2>
+        <ul>
+          <li>Desktop : macOS / Windows / Linux (x64 ou arm64 selon l'artefact).</li>
+          <li>Android : Termux + espace disque (~1–2 Go) ; Ubuntu proot.</li>
+          <li>iOS : iPhone/iPad récent + serveur Cloud.</li>
+          <li>Connexion Internet pour l'installation et le mode Cloud ; le mode local fonctionne hors ligne.</li>
+        </ul>
+        <p class="muted">Pour la synchronisation local &lt;-&gt; Cloud (Git ou zip), voir docs/SYNCHRONISATION.md.
+        Pour l'état hors ligne, voir docs/HORS_LIGNE.md.</p>
+      </section>
+    </main>
+  </body>
+</html>
