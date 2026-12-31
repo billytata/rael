@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+      - run: npm install --no-save @rollup/rollup-linux-x64-gnu
+        working-directory: apps/desktop
       - run: npx vite build
         working-directory: apps/desktop
       - uses: actions/upload-pages-artifact@v3
