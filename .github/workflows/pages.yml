@@ -18,7 +18,8 @@ jobs:
         with:
           node-version: 20
       - run: npm ci --workspace=rael-desktop
-      - run: npm run build --workspace=rael-desktop
+      - run: npx vite build
+        workdir: apps/desktop
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/desktop/dist
